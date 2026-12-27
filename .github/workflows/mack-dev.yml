@@ -23,14 +23,17 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$RUNNER_TEMP/mack-android-sdk"
-          mkdir -p "$sdk/platforms" "$sdk/build-tools"
-          curl -fsSL --retry 3 https://dl.google.com/android/repository/platform-37.0_r02.zip -o "$RUNNER_TEMP/platform.zip"
-          echo "840b23e827f96e64aea4c89a1194aac3dc5f6bad37edb231c5c795d890330e8d  $RUNNER_TEMP/platform.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/platform.zip" -d "$sdk/platforms"
-          curl -fsSL --retry 3 https://dl.google.com/android/repository/build-tools_r37_linux.zip -o "$RUNNER_TEMP/build-tools.zip"
-          echo "01af179347cbcd9c208b7f8171f7b21f6dd1d2f85bcd15e88caa51d5d7b86060  $RUNNER_TEMP/build-tools.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/build-tools.zip" -d "$sdk/build-tools"
-          mv "$sdk/build-tools/android-37.0" "$sdk/build-tools/37.0.0"
+          mkdir -p "$sdk/cmdline-tools"
+          curl -fsSL --retry 3 https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip -o "$RUNNER_TEMP/cli.zip"
+          echo "004febf4fc1c08a429c3a8bb9811ce5b48c69652  $RUNNER_TEMP/cli.zip" | sha1sum -c -
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$sdk/cmdline-tools"
+          mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
+          manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          # The fresh runner owns its SDK installation; accept the standard Android SDK licenses there.
+          set +o pipefail
+          yes | "$manager" --sdk_root="$sdk" --licenses >/dev/null
+          set -o pipefail
+          "$manager" --sdk_root="$sdk" --install "platforms;android-37.0" "build-tools;36.0.0" "build-tools;37.0.0"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Test Skydive protocol
