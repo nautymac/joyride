@@ -145,4 +145,6 @@
     <string name="duet_done">완료</string>
     <string name="duet_token_saved">이 서버의 기기 토큰이 안전하게 저장됨</string>
     <string name="duet_token_missing">이 서버에 저장된 토큰 없음</string>
+    <string name="duet_auto_open">연결 후 Claude Duet 자동 열기</string>
+    <string name="duet_auto_open_note">직접 화면 공유를 승인하고 연결되면 공식 Claude Duet 앱을 엽니다. 음성 버튼은 직접 누르세요.</string>
 </resources>

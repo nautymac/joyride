@@ -148,4 +148,6 @@
     <string name="duet_done">Done</string>
     <string name="duet_token_saved">Device token saved for this server</string>
     <string name="duet_token_missing">No saved token for this server</string>
+    <string name="duet_auto_open">Open Claude Duet after connection</string>
+    <string name="duet_auto_open_note">After you approve and connect, open the official Claude Duet app. Tap its microphone yourself to speak.</string>
 </resources>

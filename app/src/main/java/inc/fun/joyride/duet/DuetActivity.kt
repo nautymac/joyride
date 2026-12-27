@@ -38,13 +38,30 @@ class DuetActivity : ComponentActivity() {
     private var packages=listOf<String>()
     private data class Pending(val endpoint:String,val token:String,val entered:Boolean)
     private var pending:Pending?=null
+    private val autoLaunch=DuetLaunchGate()
+    private var resumed=false
+    private fun openClaude(){
+        val launch=packageManager.getLaunchIntentForPackage("com.anthropic.aibo")
+        if(launch==null){Toast.makeText(this,R.string.duet_not_installed,Toast.LENGTH_LONG).show();return}
+        try{startActivity(launch)}catch(_:android.content.ActivityNotFoundException){
+            Toast.makeText(this,R.string.duet_not_installed,Toast.LENGTH_LONG).show()
+        }catch(_:SecurityException){Toast.makeText(this,R.string.duet_not_installed,Toast.LENGTH_LONG).show()}
+    }
+    private fun startApproved(intent:Intent){
+        val id=java.util.UUID.randomUUID().toString()
+        if(getSharedPreferences("duet",MODE_PRIVATE).getBoolean("auto_open",true))
+            autoLaunch.arm(id,android.os.SystemClock.elapsedRealtime())
+        else autoLaunch.clear()
+        try{startForegroundService(intent.putExtra("launch_request",id))}
+        catch(_:Exception){autoLaunch.clear();Toast.makeText(this,R.string.duet_capture_denied,Toast.LENGTH_LONG).show()}
+    }
     private val captureRequest=registerForActivityResult(ActivityResultContracts.StartActivityForResult()){ result ->
         val config=pending
         pending=null
         val data=result.data
         if(result.resultCode==Activity.RESULT_OK&&config!=null&&data!=null&&DuetBridgeService.active==null&&SkydiveForeground.active==null){
             remember(config.endpoint,config.token,config.entered)
-            startForegroundService(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
+            startApproved(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
                 .putExtra("endpoint",config.endpoint).putExtra("token",config.token).putExtra("projection",data))
         }
         refresh()
@@ -167,7 +184,7 @@ class DuetActivity : ComponentActivity() {
             textSize=23f;typeface=Typeface.create(Typeface.DEFAULT,600,false)
             gravity=Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
             setPadding(0,0,0,dp(32));filterTouchesWhenObscured=true
-            setOnClickListener{if(DuetBridgeService.active!=null){DuetBridgeService.active?.end();refresh()}else requestStart()}
+            setOnClickListener{if(DuetBridgeService.active!=null){autoLaunch.clear();DuetBridgeService.active?.end();refresh()}else requestStart()}
         }
         orb.addView(mainButton,-1,-1)
         home.addView(orb,LinearLayout.LayoutParams(dp(204),dp(204)))
@@ -177,8 +194,8 @@ class DuetActivity : ComponentActivity() {
         add(home,scopeStatus,10)
         home.addView(View(this),LinearLayout.LayoutParams(1,0,1f))
         add(home,pill(R.string.duet_open){
-            val intent=packageManager.getLaunchIntentForPackage("com.anthropic.aibo")
-            if(intent!=null)startActivity(intent)else Toast.makeText(this,R.string.duet_not_installed,Toast.LENGTH_LONG).show()
+            autoLaunch.clear()
+            openClaude()
         })
         add(home,caption(getString(R.string.duet_home_note),13),14)
         pages.addView(home,FrameLayout.LayoutParams(-1,-1))
@@ -234,6 +251,16 @@ class DuetActivity : ComponentActivity() {
         val previous=getSharedPreferences("duet",MODE_PRIVATE).getString("app_mode","")
         val remembered=packages.indexOf(previous)
         if(remembered>=0)apps.setSelection(remembered+1)
+        add(setup,Switch(this).apply{
+            setText(R.string.duet_auto_open);textSize=15f;setTextColor(inkColor)
+            minimumHeight=dp(56);filterTouchesWhenObscured=true
+            isChecked=getSharedPreferences("duet",MODE_PRIVATE).getBoolean("auto_open",true)
+            setOnCheckedChangeListener{_,checked->
+                getSharedPreferences("duet",MODE_PRIVATE).edit().putBoolean("auto_open",checked).apply()
+                if(!checked)autoLaunch.clear()
+            }
+        },14)
+        add(setup,caption(getString(R.string.duet_auto_open_note),13).apply{gravity=Gravity.START})
         add(setup,caption(getString(R.string.duet_explain),13).apply{gravity=Gravity.START},14)
         add(setup,pill(R.string.duet_done){showSettings(false)},24)
         pages.addView(setup,FrameLayout.LayoutParams(-1,-2))
@@ -247,11 +274,16 @@ class DuetActivity : ComponentActivity() {
         showSettings(endpoint.text.isBlank()||!credentials.hasSavedFor(endpoint.text.toString().trim()))
     }
 
-    override fun onResume(){super.onResume();ui.removeCallbacks(tick);ui.post(tick)}
-    override fun onPause(){ui.removeCallbacks(tick);super.onPause()}
+    override fun onResume(){super.onResume();resumed=true;ui.removeCallbacks(tick);ui.post(tick)}
+    override fun onPause(){resumed=false;ui.removeCallbacks(tick);super.onPause()}
+    override fun onStop(){autoLaunch.clear();super.onStop()}
     private fun refresh(){
         if(!::status.isInitialized)return
-        val live=DuetBridgeService.active!=null
+        val active=DuetBridgeService.active
+        val live=active!=null
+        if(resumed&&autoLaunch.consume(active?.launchRequest,active?.relayConnected==true,android.os.SystemClock.elapsedRealtime())){
+            openClaude()
+        }
         val message=getString(when{
             Build.VERSION.SDK_INT<34->R.string.duet_android
             live->R.string.duet_running
@@ -303,7 +335,7 @@ class DuetActivity : ComponentActivity() {
                     }catch(_:Exception){pending=null;Toast.makeText(this,R.string.duet_capture_denied,Toast.LENGTH_LONG).show()}
                 }else{
                     remember(e,t,entered.isNotEmpty())
-                    startForegroundService(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
+                    startApproved(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
                         .putExtra("endpoint",e).putExtra("token",t).putExtra("app",pkg))
                 }
                 refresh()

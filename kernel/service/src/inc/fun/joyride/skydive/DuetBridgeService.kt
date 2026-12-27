@@ -38,6 +38,10 @@ class DuetBridgeService : Service() {
     private lateinit var allowed: String
     private var capture:DuetDisplayCapture?=null
     private var displayMode=false
+    var launchRequest:String?=null
+        private set
+    @Volatile var relayConnected=false
+        private set
     private lateinit var screen: Rect
     private lateinit var overlay: SkydiveOverlays
     private lateinit var gesture: SkydiveGesture
@@ -81,6 +85,7 @@ class DuetBridgeService : Service() {
            SkydiveWindows.instance == null || !mgr.areNotificationsEnabled() ||
            getSystemService(KeyguardManager::class.java)!!.isKeyguardLocked ||
            !getSystemService(PowerManager::class.java)!!.isInteractive){end();return START_NOT_STICKY}
+        launchRequest=intent.getStringExtra("launch_request")
         val endpoint=intent.getStringExtra("endpoint").orEmpty()
         val token=intent.getStringExtra("token").orEmpty()
         allowed=intent.getStringExtra("app").orEmpty()
@@ -108,6 +113,7 @@ class DuetBridgeService : Service() {
                 try {
                     while(isActive && active===this@DuetBridgeService){
                         val job=net.post("/device/poll",JSONObject().put("mode",if(displayMode)"display" else "app")).optJSONObject("job")
+                        relayConnected=true
                         if(job!=null){
                             val result=if(job.optLong("deadline") < System.currentTimeMillis()) bad("Expired action")
                                 else withContext(Dispatchers.Main){ execute(job) }
