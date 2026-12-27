@@ -134,4 +134,9 @@
     <string name="duet_bad_endpoint">Enter a valid HTTPS relay origin, without a path.</string>
     <string name="duet_bad_token">Enter the device token (32 or more URL-safe characters).</string>
     <string name="duet_consent">Allow Claude through your authenticated relay to read and operate ONLY %1$s for up to 10 minutes? Screenshots and typed text pass through the relay. Do not use this mode for sensitive or irreversible actions. You can stop at any time. Do not run Skydive simultaneously.</string>
+    <string name="duet_saved_token_hint">The device token is encrypted on this phone after you start a session. Leave it blank next time to reuse it for the same server. Starting always requires your approval.</string>
+    <string name="duet_forget_token">Forget saved device token</string>
+    <string name="duet_token_forgotten">Saved token removed. Current session is unaffected; tap Stop to end it.</string>
+    <string name="duet_token_forget_failed">Could not remove the saved token. Try again or clear this app’s data.</string>
+    <string name="duet_token_save_failed">Token could not be saved securely; this session can continue. Enter it again next time.</string>
 </resources>

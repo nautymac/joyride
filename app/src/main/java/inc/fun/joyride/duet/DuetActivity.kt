@@ -15,12 +15,13 @@ import androidx.activity.ComponentActivity
 import inc.`fun`.joyride.R
 import inc.`fun`.joyride.skydive.*
 
-/** Owner-facing independent entry point; never auto-arms or persists a credential. */
+/** Owner-facing independent entry point; never auto-arms; the device credential can be encrypted at rest. */
 class DuetActivity : ComponentActivity() {
     private lateinit var status:TextView
     private lateinit var endpoint:EditText
     private lateinit var token:EditText
     private lateinit var apps:Spinner
+    private val credentials by lazy { DuetCredentialStore(this) }
     private var packages=listOf<String>()
     private val ui=android.os.Handler(android.os.Looper.getMainLooper())
     private val tick=object:Runnable{
@@ -54,6 +55,15 @@ class DuetActivity : ComponentActivity() {
             importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
             isSaveEnabled=false
         };body.addView(token)
+        label(R.string.duet_saved_token_hint)
+        button(R.string.duet_forget_token){
+            if(credentials.forget()){
+                token.text.clear()
+                Toast.makeText(this,R.string.duet_token_forgotten,Toast.LENGTH_SHORT).show()
+            }else{
+                Toast.makeText(this,R.string.duet_token_forget_failed,Toast.LENGTH_LONG).show()
+            }
+        }
         label(R.string.duet_app)
         val list=packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),0)
             .filter{DuetSafety.packageAllowed(it.activityInfo.packageName,packageName)}
@@ -85,10 +95,11 @@ class DuetActivity : ComponentActivity() {
             refresh();return
         }
         val e=endpoint.text.toString().trim()
-        val t=token.text.toString().trim()
+        val entered=token.text.toString().trim()
         val pkg=packages.getOrNull(apps.selectedItemPosition-1)
         if(!DuetSafety.endpoint(e)){endpoint.error=getString(R.string.duet_bad_endpoint);return}
-        if(!DuetSafety.token(t)){token.error=getString(R.string.duet_bad_token);return}
+        val t=if(entered.isEmpty()) credentials.load(e) else entered
+        if(t==null||!DuetSafety.token(t)){token.error=getString(R.string.duet_bad_token);return}
         if(pkg==null){Toast.makeText(this,R.string.duet_choose,Toast.LENGTH_SHORT).show();return}
         if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),1);return
@@ -98,7 +109,10 @@ class DuetActivity : ComponentActivity() {
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(R.string.duet_start){_,_->
                 getSharedPreferences("duet",MODE_PRIVATE).edit().putString("endpoint",e).apply()
-                // Credential only held in memory for the bounded session.
+                // Save only an explicitly entered token after the owner approves this origin and session.
+                if(entered.isNotEmpty()&&!credentials.save(e,t)){
+                    Toast.makeText(this,R.string.duet_token_save_failed,Toast.LENGTH_LONG).show()
+                }
                 token.text.clear()
                 startForegroundService(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
                     .putExtra("endpoint",e).putExtra("token",t).putExtra("app",pkg))
