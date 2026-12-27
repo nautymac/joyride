@@ -115,7 +115,7 @@
     <string name="wake_unavailable">On-device speech recognition is unavailable or stopped. Try manual voice start.</string>
     <string name="wake_korean_unavailable">Korean on-device speech recognition is unavailable. Install Korean offline recognition in your device settings.</string>
     <string name="wake_permission">Wake listening requires microphone and notification permission while Joyride is open.</string>
-    <string name="duet_title">Claude Duet backup</string>
+    <string name="duet_title">Joyride Duet</string>
     <string name="duet_explain">Use your Claude subscription through your own HTTPS MCP relay. No model API key. The default is owner-approved screen sharing and app navigation; one-app mode is optional. Never select banking, payment, password, or other sensitive apps. The screen of the selected app can be sent to Claude.</string>
     <string name="duet_access">Enable Joyride Duet controls in Accessibility</string>
     <string name="duet_endpoint">Your HTTPS relay (https://...)</string>
@@ -124,8 +124,8 @@
     <string name="duet_choose">Choose an app first</string>
     <string name="duet_start">Start Duet session</string>
     <string name="duet_stop">Stop Duet session</string>
-    <string name="duet_open">Open Claude Duet</string>
-    <string name="duet_not_installed">Install Claude Duet separately first.</string>
+    <string name="duet_open">Open Claude</string>
+    <string name="duet_not_installed">Install the official Claude app first.</string>
     <string name="duet_android">Duet mode needs Android 14 or later.</string>
     <string name="duet_need_access">Enable the Duet accessibility service first.</string>
     <string name="duet_ready">Not connected. Start only when you want control.</string>
@@ -148,6 +148,6 @@
     <string name="duet_done">Done</string>
     <string name="duet_token_saved">Device token saved for this server</string>
     <string name="duet_token_missing">No saved token for this server</string>
-    <string name="duet_auto_open">Open Claude Duet after connection</string>
-    <string name="duet_auto_open_note">After you approve and connect, open the official Claude Duet app. Tap its microphone yourself to speak.</string>
+    <string name="duet_auto_open">Open Claude after connection</string>
+    <string name="duet_auto_open_note">After you approve screen sharing and connect, open the official Claude app. Select its voice mode (sound-wave icon) yourself to speak.</string>
 </resources>

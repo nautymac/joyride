@@ -41,7 +41,7 @@ class DuetActivity : ComponentActivity() {
     private val autoLaunch=DuetLaunchGate()
     private var resumed=false
     private fun openClaude(){
-        val launch=packageManager.getLaunchIntentForPackage("com.anthropic.aibo")
+        val launch=packageManager.getLaunchIntentForPackage("com.anthropic.claude")
         if(launch==null){Toast.makeText(this,R.string.duet_not_installed,Toast.LENGTH_LONG).show();return}
         try{startActivity(launch)}catch(_:android.content.ActivityNotFoundException){
             Toast.makeText(this,R.string.duet_not_installed,Toast.LENGTH_LONG).show()

@@ -14,7 +14,7 @@ class DuetSafetyTest {
     @Test fun rejectsProtectedApps(){
         val own="inc.fun.joyride.duet.debug"
         listOf(own,"inc.fun.joyride.debug","com.android.settings","com.android.systemui",
-            "com.example.bank","com.example.wallet","com.android.permissioncontroller","com.anthropic.aibo")
+            "com.example.bank","com.example.wallet","com.android.permissioncontroller","com.anthropic.aibo","com.anthropic.claude")
             .forEach{assertFalse(it,DuetSafety.packageAllowed(it,own))}
         assertTrue(DuetSafety.packageAllowed("com.sec.android.app.popupcalculator",own))
     }

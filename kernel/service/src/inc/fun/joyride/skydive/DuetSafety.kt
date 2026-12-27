@@ -15,7 +15,7 @@ internal object DuetSafety {
     fun packageAllowed(pkg:String,own:String):Boolean {
         val p=pkg.lowercase()
         return p.matches(Regex("[a-z0-9_.]+")) && p!=own.lowercase() && !p.startsWith("inc.fun.joyride") &&
-            p !in setOf("com.android.settings","com.android.systemui","com.anthropic.aibo","com.openai.chatgpt") &&
+            p !in setOf("com.android.settings","com.android.systemui","com.anthropic.aibo","com.anthropic.claude","com.openai.chatgpt") &&
             listOf("permissioncontroller","packageinstaller","payment","bank","wallet","broker","securit","passkey","password","authenticator","knox").none {it in p}
     }
     fun aspectMatches(w:Int,h:Int,bw:Int,bh:Int)=w>0&&h>0&&bw>0&&bh>0&&abs(w.toDouble()/h/(bw.toDouble()/bh)-1)<0.04
