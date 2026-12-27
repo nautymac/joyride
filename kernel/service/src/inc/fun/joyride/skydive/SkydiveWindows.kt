@@ -29,11 +29,13 @@ class SkydiveWindows : AccessibilityService() {
         binding = null
         instance = null
         SkydiveForeground.active?.end()
+        DuetBridgeService.active?.end()
         MainActivity.update()
         return super.onUnbind(intent)
     }
-    override fun onInterrupt() { SkydiveForeground.active?.end() }
+    override fun onInterrupt() { SkydiveForeground.active?.end(); DuetBridgeService.active?.end() }
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        DuetBridgeService.active?.observe(event)
         val active = SkydiveForeground.active ?: return
         if (event.eventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START) active.interruptInput()
         active.observe()
@@ -68,16 +70,19 @@ class SkydiveWindows : AccessibilityService() {
     override fun onCreateInputMethod() = object : InputMethod(this) {
         override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
             super.onStartInput(attribute, restarting)
-            val active = SkydiveForeground.active ?: return
+            val active = SkydiveForeground.active
+            if (active == null && DuetBridgeService.active == null) return
             val window = windows.firstOrNull { it.isFocused }
             binding = if (window != null && window.isActive && attribute.packageName != null)
                 Binding(window.id, attribute.packageName) else null
-            active.observe()
+            active?.observe()
+            DuetBridgeService.active?.invalidate()
         }
         override fun onFinishInput() {
             super.onFinishInput()
             binding = null
             SkydiveForeground.active?.observe()
+            DuetBridgeService.active?.invalidate()
         }
     }
 

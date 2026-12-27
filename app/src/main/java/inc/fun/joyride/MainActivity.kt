@@ -28,6 +28,8 @@ import androidx.activity.ComponentActivity
 import androidx.browser.auth.AuthTabIntent
 import androidx.browser.customtabs.CustomTabsClient
 import inc.`fun`.joyride.art.*
+import inc.`fun`.joyride.skydive.DuetBridgeService
+import inc.`fun`.joyride.duet.DuetActivity
 import inc.`fun`.joyride.skydive.SkydiveForeground
 import inc.`fun`.joyride.skydive.SkydiveWindows
 import kotlinx.coroutines.*
@@ -430,6 +432,9 @@ class MainActivity : ComponentActivity() {
             popup = options
             return options.show()
         }
+        options.menu.add(R.string.duet_title).setOnMenuItemClickListener {
+            startActivity(Intent(this, DuetActivity::class.java)); true
+        }
         options.menu.add(if (WakeWordService.armed) R.string.wake_stop else R.string.wake_title).setOnMenuItemClickListener {
             if (WakeWordService.armed) WakeWordService.disarm(this) else showWakeSettings()
             true
@@ -579,6 +584,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startSession(task: String) {
+        if (DuetBridgeService.active != null) { message = getString(R.string.duet_stop_detail); refresh(); return }
         if (page != Page.HOME || accessDenied || signing || live || pendingStart) return
         offerWidget = false
         message = ""

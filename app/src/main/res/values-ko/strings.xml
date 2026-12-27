@@ -112,4 +112,23 @@
     <string name="wake_unavailable">기기 내 음성 인식을 사용할 수 없거나 중단되었습니다. 수동 음성 시작을 이용하세요.</string>
     <string name="wake_korean_unavailable">기기 내 한국어 음성 인식을 사용할 수 없습니다. 기기 설정에서 한국어 오프라인 음성 인식 데이터를 설치하세요.</string>
     <string name="wake_permission">Joyride가 열려 있고 마이크와 알림 권한이 허용되어야 호출 대기가 가능합니다.</string>
+    <string name="duet_title">Claude Duet 예비 모드</string>
+    <string name="duet_explain">Claude 구독을 HTTPS MCP 중계 서버로 연결합니다. 모델 API 키는 필요 없습니다. 10분 동안 한 개 앱만 선택해 제어합니다. 은행·결제·비밀번호 등 민감한 앱은 선택하지 마세요. 선택한 앱의 화면이 Claude에 전송될 수 있습니다.</string>
+    <string name="duet_access">접근성에서 Joyride Duet 제어 활성화</string>
+    <string name="duet_endpoint">HTTPS 중계 서버 주소 (https://...)</string>
+    <string name="duet_token">기기 연결 토큰 (기기에서 입력)</string>
+    <string name="duet_app">제어를 허용할 앱 하나 선택</string>
+    <string name="duet_choose">먼저 앱을 선택하세요</string>
+    <string name="duet_start">Duet 세션 시작</string>
+    <string name="duet_stop">Duet 세션 중지</string>
+    <string name="duet_open">Claude Duet 열기</string>
+    <string name="duet_not_installed">Claude Duet 공식 앱을 먼저 설치하세요.</string>
+    <string name="duet_android">Duet 모드는 Android 14 이상이 필요합니다.</string>
+    <string name="duet_need_access">Duet 접근성 서비스를 먼저 활성화하세요.</string>
+    <string name="duet_ready">연결되지 않았습니다. 제어가 필요할 때만 시작하세요.</string>
+    <string name="duet_running">Duet 세션 활성 (최대 10분)</string>
+    <string name="duet_stop_detail">알림 또는 중지를 누르면 제어 권한이 종료됩니다.</string>
+    <string name="duet_bad_endpoint">경로 없는 올바른 HTTPS 중계 서버 주소를 입력하세요.</string>
+    <string name="duet_bad_token">기기 토큰을 입력하세요 (URL 안전 문자 32자 이상).</string>
+    <string name="duet_consent">인증된 중계 서버를 통해 Claude가 최대 10분간 %1$s 앱만 읽고 조작하도록 허용하시겠습니까? 화면과 입력 내용이 중계 서버를 통과합니다. 민감하거나 되돌릴 수 없는 작업에는 사용하지 마세요. 언제든 중지할 수 있습니다. Skydive와 동시에 실행하지 마세요.</string>
 </resources>

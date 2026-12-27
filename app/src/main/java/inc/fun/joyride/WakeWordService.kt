@@ -9,6 +9,7 @@ import android.os.*
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import inc.`fun`.joyride.skydive.DuetBridgeService
 import inc.`fun`.joyride.skydive.SkydiveForeground
 import inc.`fun`.joyride.skydive.SkydiveWindows
 
@@ -60,7 +61,7 @@ class WakeWordService : Service() {
             .addAction(Notification.Action.Builder(android.graphics.drawable.Icon.createWithResource(this, R.drawable.notification_cursor), getString(R.string.wake_stop), stop).build()).build()
         val permitted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
             manager.areNotificationsEnabled() && !getSystemService(KeyguardManager::class.java)!!.isDeviceLocked &&
-            getSystemService(PowerManager::class.java)!!.isInteractive && SkydiveForeground.active == null &&
+            getSystemService(PowerManager::class.java)!!.isInteractive && SkydiveForeground.active == null && DuetBridgeService.active == null &&
             WakePhrase.valid(phrase)
         if (!permitted) { stopListening(); return START_NOT_STICKY }
         try {
@@ -86,7 +87,7 @@ class WakeWordService : Service() {
     }
 
     private fun listen() {
-        if (!armed || stopped || SkydiveForeground.active != null) return stopListening()
+        if (!armed || stopped || SkydiveForeground.active != null || DuetBridgeService.active != null) return stopListening()
         try {
             recognizer?.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -126,7 +127,7 @@ class WakeWordService : Service() {
     }
 
     private fun activate() {
-        if (!armed || stopped || SkydiveForeground.active != null ||
+        if (!armed || stopped || SkydiveForeground.active != null || DuetBridgeService.active != null ||
             getSystemService(KeyguardManager::class.java)!!.isDeviceLocked ||
             !getSystemService(PowerManager::class.java)!!.isInteractive) {
             stopListening()

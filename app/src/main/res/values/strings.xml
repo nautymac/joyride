@@ -115,4 +115,23 @@
     <string name="wake_unavailable">On-device speech recognition is unavailable or stopped. Try manual voice start.</string>
     <string name="wake_korean_unavailable">Korean on-device speech recognition is unavailable. Install Korean offline recognition in your device settings.</string>
     <string name="wake_permission">Wake listening requires microphone and notification permission while Joyride is open.</string>
+    <string name="duet_title">Claude Duet backup</string>
+    <string name="duet_explain">Use your Claude subscription through your own HTTPS MCP relay. No model API key. Select one app per 10 minute session. Never select banking, payment, password, or other sensitive apps. The screen of the selected app can be sent to Claude.</string>
+    <string name="duet_access">Enable Joyride Duet controls in Accessibility</string>
+    <string name="duet_endpoint">Your HTTPS relay (https://...)</string>
+    <string name="duet_token">Device token (entered locally)</string>
+    <string name="duet_app">Select one app to authorize</string>
+    <string name="duet_choose">Choose an app first</string>
+    <string name="duet_start">Start Duet session</string>
+    <string name="duet_stop">Stop Duet session</string>
+    <string name="duet_open">Open Claude Duet</string>
+    <string name="duet_not_installed">Install Claude Duet separately first.</string>
+    <string name="duet_android">Duet mode needs Android 14 or later.</string>
+    <string name="duet_need_access">Enable the Duet accessibility service first.</string>
+    <string name="duet_ready">Not connected. Start only when you want control.</string>
+    <string name="duet_running">Duet session active (max 10 minutes)</string>
+    <string name="duet_stop_detail">Tap the notification or Stop to revoke access.</string>
+    <string name="duet_bad_endpoint">Enter a valid HTTPS relay origin, without a path.</string>
+    <string name="duet_bad_token">Enter the device token (32 or more URL-safe characters).</string>
+    <string name="duet_consent">Allow Claude through your authenticated relay to read and operate ONLY %1$s for up to 10 minutes? Screenshots and typed text pass through the relay. Do not use this mode for sensitive or irreversible actions. You can stop at any time. Do not run Skydive simultaneously.</string>
 </resources>
