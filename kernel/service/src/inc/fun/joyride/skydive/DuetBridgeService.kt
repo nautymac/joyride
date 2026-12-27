@@ -100,7 +100,7 @@ class DuetBridgeService : Service() {
             screen=ax.getSystemService(WindowManager::class.java)!!.maximumWindowMetrics.bounds
             check(screen.left==0&&screen.top==0)
             if(displayMode)capture=DuetDisplayCapture(this,projectionData!!,screen){end()}
-            overlay=SkydiveOverlays(ax,1500,overlayIdentity)
+            overlay=SkydiveOverlays(ax,1500,overlayIdentity,duetCursor=true)
             gesture=SkydiveGesture(ax,screen,overlay,500)
             overlay.connected(false)
             active=this

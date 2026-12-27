@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 
 /** The cursor tip, pulse and injected touch all share the same screen coordinate.
  * Only the images move. Gesture delivery never waits for an animation. */
-internal class SkydivePointer(context: Context) : FrameLayout(context) {
+internal class SkydivePointer(context: Context, private val duet:Boolean=false) : FrameLayout(context) {
     private val d = resources.displayMetrics.density
     private val glide = PathInterpolator(.2f, 0f, .15f, 1f)
     private val ink = 0xff161522.toInt()
@@ -27,6 +27,13 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
     // The rounded tip of the rendered cursor is at (4, 4) inside its 44 dp box.
     private val cursor = ImageView(context).apply {
         setImageResource(R.drawable.cursor)
+        // Keep the original character, eyes, transparency and exact cursor tip; only change the Duet palette.
+        if(duet) colorFilter=ColorMatrixColorFilter(floatArrayOf(
+            1f,0f,0f,0f,0f,
+            0f,.67f,0f,0f,0f,
+            0f,0f,.37f,0f,0f,
+            0f,0f,0f,1f,0f
+        ))
         setLayerType(LAYER_TYPE_SOFTWARE, Paint().apply {
             setShadowLayer(2.5f*d, 0f, 1f*d, 0xbd10142c.toInt())
         })
@@ -44,7 +51,7 @@ internal class SkydivePointer(context: Context) : FrameLayout(context) {
             pen.color = ink
             pen.strokeWidth = 5 * d
             canvas.drawCircle(width/2f, height/2f, 27*d, pen)
-            pen.color = Color.WHITE
+            pen.color = if(duet) 0xffffa05e.toInt() else Color.WHITE
             pen.strokeWidth = 3 * d
             canvas.drawCircle(width/2f, height/2f, 27*d, pen)
         }
