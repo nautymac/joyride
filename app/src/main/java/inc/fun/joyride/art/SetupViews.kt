@@ -121,8 +121,8 @@ internal class WelcomeView(context: Context, opened: Boolean, private val next: 
     }
     private val greeting = introLine(context.getString(R.string.greeting))
     private val description = introLine(SpannableStringBuilder()
-        .append("You can ask me to do anything on your phone and I can do it ")
-        .append("really, really fast.", glow, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE))
+        .append(context.getString(R.string.intro_description))
+        .append(context.getString(R.string.intro_emphasis), glow, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE))
     private val pulse = ValueAnimator.ofFloat(1f, 0f).apply {
         duration = 1600L
         repeatMode = ValueAnimator.REVERSE
@@ -142,11 +142,11 @@ internal class WelcomeView(context: Context, opened: Boolean, private val next: 
         visibility = INVISIBLE
         addView(copy)
     }
-    private val hint = context.label("Drag the blue dot to open the package").apply {
+    private val hint = context.label(context.getString(R.string.intro_drag)).apply {
         minimumHeight = context.dp(48)
         gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
     }
-    private val action = context.pill("Next", tap = next).apply { visibility = INVISIBLE }
+    private val action = context.pill(context.getString(R.string.next_button), tap = next).apply { visibility = INVISIBLE }
     private val still = context.still()
     private var art: SkyView? = null
     private var ready = false
@@ -260,7 +260,7 @@ internal class SetupView(
     private val heading = context.title("")
     private val detail = context.label("").apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val action = context.pill("", tap = primary)
-    private val later = context.pill("Skip for now", false, skip)
+    private val later = context.pill(context.getString(R.string.skip_button), false, skip)
     private val center: FrameLayout
 
     init {
@@ -268,7 +268,7 @@ internal class SetupView(
         setPagePadding(top = context.dp(4))
         addView(ImageButton(context).apply {
             setImageResource(R.drawable.back)
-            contentDescription = "Back"
+            contentDescription = context.getString(R.string.back_button)
             background = null
             setOnClickListener { back() }
         }, LayoutParams(context.dp(48), context.dp(48)).apply { marginStart = -context.dp(18) })
@@ -397,16 +397,16 @@ private class SkydiveAccessView(context: Context, switch: () -> Unit) :
     fun show(signing: Boolean, finishing: Boolean, canResume: Boolean, error: String?) {
         title.setText(if (signing) R.string.switch_account else R.string.skydive_access_title)
         detail.text = when {
-            signing && !finishing -> "Finish sign-in in your browser, then return here."
+            signing && !finishing -> context.getString(R.string.finish_in_browser)
             signing || !error.isNullOrEmpty() -> error
             else -> context.getText(R.string.skydive_access_detail)
         }
         detail.visibility = if (detail.text.isEmpty()) GONE else VISIBLE
         action.text = when {
-            finishing -> "Finishing sign-in…"
+            finishing -> context.getString(R.string.finishing_signin)
             !signing -> context.getString(R.string.switch_account)
-            canResume -> "Continue sign-in"
-            else -> "Opening sign-in…"
+            canResume -> context.getString(R.string.continue_signin)
+            else -> context.getString(R.string.opening_signin)
         }
         action.isEnabled = !signing || canResume
         action.alpha = if (action.isEnabled) 1f else .6f
@@ -440,12 +440,13 @@ private class AccessArt(context: Context) : View(context) {
     }
 }
 
-internal class HomeView(context: Context, start: () -> Unit, options: (View) -> Unit, discord: () -> Unit) :
+internal class HomeView(context: Context, start: () -> Unit, options: (View) -> Unit, discord: () -> Unit, textStart: () -> Unit = {}) :
     FrameLayout(context) {
     private val art = context.illustration(SkyView.Scene.HOME)
     private val control = FrameLayout(context)
     private var access: SkydiveAccessView? = null
     private val footer = LinearLayout(context)
+    private val textButton = context.pill(context.getString(R.string.text_command), primary = false, tap = textStart)
     private val status = context.label("").apply { accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val menu = ImageButton(context).apply {
         setImageResource(R.drawable.more)
@@ -499,7 +500,8 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             setPagePadding()
-            addView(context.label("Join our Discord", color = ink, weight = 600).apply {
+            addView(textButton, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { bottomMargin = context.dp(8) })
+            addView(context.label(context.getString(R.string.join_discord), color = ink, weight = 600).apply {
                 setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.external, 0)
                 compoundDrawablePadding = context.dp(4)
                 minimumHeight = context.dp(48)
@@ -539,6 +541,7 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
 
     fun showAccount(signing: Boolean, finishing: Boolean, canResume: Boolean, error: String?, switch: () -> Unit) {
         control.visibility = GONE
+        textButton.visibility = GONE
         status.visibility = GONE
         menu.visibility = if (signing) INVISIBLE else VISIBLE
         val panel = access ?: SkydiveAccessView(context, switch).also {
@@ -555,7 +558,8 @@ internal class HomeView(context: Context, start: () -> Unit, options: (View) -> 
             control.visibility = VISIBLE
         }
         (art.getChildAt(0) as? SkyView)?.setLive(live)
-        button.text = if (live) "Stop" else "Start"
+        button.setText(if (live) R.string.stop_button else R.string.start_button)
+        textButton.visibility = if (live || pending) GONE else VISIBLE
         button.contentDescription = context.getString(if (live) R.string.stop_session else R.string.start_voice)
         button.isEnabled = live || !pending
         button.isLongClickable = !live && !pending

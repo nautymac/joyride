@@ -66,6 +66,9 @@ class MainActivity : ComponentActivity() {
     private var widgetStart = false
     private var offerWidget = false
     private var pendingStart = false
+    // Never persist a typed instruction to disk or silently restore it as voice.
+    private var pendingTask = ""
+    private var pendingWakePhrase: String? = null
     private var popup: PopupMenu? = null
     private var dialog: AlertDialog? = null
 
@@ -88,8 +91,10 @@ class MainActivity : ComponentActivity() {
         unwrapped = state?.getBoolean("unwrapped") == true
         awaitingLogin = state?.getBoolean("awaitingLogin") ?: signing
         accessStep = state?.getString("accessStep")?.let(AccessStep::valueOf) ?: AccessStep.INTRO
-        pendingStart = state?.getBoolean("pendingStart") == true
-        controlsWait.deadline = state?.getLong("controlsDeadline") ?: 0L
+        val lostTextTask = state?.getBoolean("pendingText") == true
+        pendingStart = state?.getBoolean("pendingStart") == true && !lostTextTask
+        controlsWait.deadline = if (lostTextTask) 0L else state?.getLong("controlsDeadline") ?: 0L
+        if (lostTextTask) message = getString(R.string.text_reenter)
         accessDenied = state?.getBoolean("accessDenied") == true
         widgetStart = state?.getBoolean("widgetStart") ?: isWidgetStart(intent)
         val saved = state?.getString("page")?.let(Page::valueOf)
@@ -112,6 +117,7 @@ class MainActivity : ComponentActivity() {
         out.putBoolean("accessDenied", accessDenied)
         out.putBoolean("widgetStart", widgetStart)
         out.putBoolean("pendingStart", pendingStart)
+        out.putBoolean("pendingText", pendingStart && pendingTask.isNotEmpty())
         out.putLong("controlsDeadline", controlsWait.deadline)
     }
 
@@ -133,7 +139,7 @@ class MainActivity : ComponentActivity() {
             Page.ACCESS -> SetupView(this, true, ::goBack, ::enableAccess, ::skip)
             Page.HOME -> HomeView(this, {
                 if (live) SkydiveForeground.active?.end() else startVoice()
-            }, ::options) { browse(Uri.parse("https://discord.gg/qYBbGmwBhr")) }
+            }, ::options, { browse(Uri.parse("https://discord.gg/qYBbGmwBhr")) }, ::showTextCommand)
         }
         pages.addView(screen, MATCH_PARENT, MATCH_PARENT)
         if (intro != null) {
@@ -175,6 +181,7 @@ class MainActivity : ComponentActivity() {
             accessDenied = true
             widgetStart = false
             pendingStart = false
+            pendingTask = ""
             controlsWait.deadline = 0L
             awaitingLogin = false
             signInError = null
@@ -186,27 +193,28 @@ class MainActivity : ComponentActivity() {
         }
         if ((page == Page.ACCESS || page == Page.HOME) && !login.signedIn && !live) {
             pendingStart = false
+            pendingTask = ""
             controlsWait.deadline = 0L
             return show(Page.SIGN_IN)
         }
         if (page == Page.ACCESS && (accessStep != AccessStep.INTRO || pendingStart) && controlsEnabled) return finishSetup()
         when (val view = current) {
             is SetupView -> if (page == Page.SIGN_IN) {
-                val title = "I'm powered by ChatGPT"
-                if (finishingLogin) view.show(title, getString(R.string.sharing_notice), "Finishing sign-in…", busy = true)
-                else if (signing) view.show(title, "Finish sign-in in your browser, then return here.",
-                    if (browserUrl == null) "Opening sign-in…" else "Continue sign-in", busy = browserUrl == null)
+                val title = getString(R.string.chatgpt_title)
+                if (finishingLogin) view.show(title, getString(R.string.sharing_notice), getString(R.string.finishing_signin), busy = true)
+                else if (signing) view.show(title, getString(R.string.finish_in_browser),
+                    if (browserUrl == null) getString(R.string.opening_signin) else getString(R.string.continue_signin), busy = browserUrl == null)
                 else view.show(title,
                     signInError ?: getString(R.string.sharing_notice),
-                    if (login.signedIn) "Continue" else "Sign in with ChatGPT")
+                    if (login.signedIn) getString(R.string.continue_button) else getString(R.string.sign_in_chatgpt))
             } else {
-                val title = "I can use any app you ask me to"
+                val title = getString(R.string.access_title)
                 val controls = getString(R.string.controls_name)
-                if (controlsEnabled) view.show(title, "You can turn off $controls in Accessibility at any time.", "Continue")
+                if (controlsEnabled) view.show(title, getString(R.string.controls_turn_off, controls), getString(R.string.continue_button))
                 else if (accessStep != AccessStep.INTRO)
                     view.showAccessHelp(accessStep == AccessStep.RETRY, ::openAppInfo, ::showAccessGuide, accessGuide)
                 else view.show(title, getString(R.string.enable_controls, controls),
-                    "Enable app access", canSkip = true)
+                    getString(R.string.enable_app_access), canSkip = true)
             }
             is HomeView -> {
                 if ((accessDenied || awaitingLogin) && !live) {
@@ -222,9 +230,10 @@ class MainActivity : ComponentActivity() {
                     when (controlsWait.advance(SystemClock.uptimeMillis(), connected, controlsEnabled)) {
                         ControlsWait.Result.ENABLE -> return show(Page.ACCESS)
                         ControlsWait.Result.WAIT -> main.postAtTime(reconnectTimeout, controlsWait.deadline)
-                        ControlsWait.Result.READY -> requestVoicePermissions()
+                        ControlsWait.Result.READY -> requestSessionPermissions()
                         ControlsWait.Result.TIMEOUT -> {
                             pendingStart = false
+                            pendingTask = ""
                             message = getString(R.string.controls_timeout)
                         }
                         ControlsWait.Result.IDLE -> Unit
@@ -233,7 +242,11 @@ class MainActivity : ComponentActivity() {
                 if (!widgetStart && !live && !pendingStart && message.isEmpty() && visible.value === this) {
                     offerWidget = offerWidget || StartWidget.takeOffer(this, setup)
                 }
-                val status = if (controlsWait.deadline != 0L) getString(R.string.controls_wait) else message
+                val status = when {
+                    controlsWait.deadline != 0L -> getString(R.string.controls_wait)
+                    WakeWordService.armed && !live && !pendingStart -> getString(R.string.wake_started, setup.getString("wakePhrase", WakePhrase.DEFAULT))
+                    else -> message
+                }
                 view.show(live, pendingStart, status, if (offerWidget) ::addWidget else null)
             }
         }
@@ -243,7 +256,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "A web browser is required.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.browser_required), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -271,7 +284,7 @@ class MainActivity : ComponentActivity() {
             try {
                 browserUrl?.let { openSignIn(it) }
             } catch (_: ActivityNotFoundException) {
-                Toast.makeText(this, "A web browser is required.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.browser_required), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -313,12 +326,12 @@ class MainActivity : ComponentActivity() {
                 finishingLogin = false
                 signInError = when (failure) {
                     null -> null
-                    is ActivityNotFoundException -> "A web browser is required."
-                    is ChatLogin.Denied -> "Sign-in didn’t complete. Try again."
-                    is UnknownHostException -> "Couldn’t reach OpenAI. Check your connection and try again."
-                    is TimeoutCancellationException, is java.net.SocketTimeoutException -> "Sign-in timed out. Try again."
-                    is ChatLogin.ExchangeFailed -> "OpenAI couldn’t complete sign-in (HTTP ${failure.status}). Try again."
-                    else -> "Sign-in didn’t finish. Check your browser and try again."
+                    is ActivityNotFoundException -> getString(R.string.browser_required)
+                    is ChatLogin.Denied -> getString(R.string.login_retry)
+                    is UnknownHostException -> getString(R.string.login_offline)
+                    is TimeoutCancellationException, is java.net.SocketTimeoutException -> getString(R.string.login_timeout)
+                    is ChatLogin.ExchangeFailed -> getString(R.string.login_exchange_failed, failure.status)
+                    else -> getString(R.string.login_browser_retry)
                 }
                 if (failure != null) android.util.Log.w("Joyride", "Sign-in failed: " + failure.javaClass.simpleName)
                 visible.value?.refresh()
@@ -336,7 +349,7 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
             accessStep = AccessStep.RETRY
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "Touch and hold Joyride, then tap App info.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.app_info_hint), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -351,12 +364,13 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, getString(hint, getString(R.string.controls_name)),
                 Toast.LENGTH_LONG).show()
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "Open Accessibility in Android Settings.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.accessibility_hint), Toast.LENGTH_LONG).show()
         }
     }
 
     private fun skip() {
         pendingStart = false
+        pendingTask = ""
         finishSetup()
     }
 
@@ -364,9 +378,11 @@ class MainActivity : ComponentActivity() {
         accessStep = AccessStep.INTRO
         setup.edit().putBoolean("finished", true).apply()
         val resumeStart = pendingStart
+        val task = pendingTask
         pendingStart = false
+        pendingTask = ""
         show(Page.HOME)
-        if (resumeStart) startVoice()
+        if (resumeStart) startSession(task)
     }
 
     private fun addWidget() {
@@ -414,6 +430,10 @@ class MainActivity : ComponentActivity() {
             popup = options
             return options.show()
         }
+        options.menu.add(if (WakeWordService.armed) R.string.wake_stop else R.string.wake_title).setOnMenuItemClickListener {
+            if (WakeWordService.armed) WakeWordService.disarm(this) else showWakeSettings()
+            true
+        }
         options.menu.add(R.string.add_widget).setOnMenuItemClickListener {
             addWidget()
             true
@@ -436,6 +456,7 @@ class MainActivity : ComponentActivity() {
         options.menu.add(R.string.sign_out).setOnMenuItemClickListener {
             accessDenied = false
             awaitingLogin = false
+            WakeWordService.disarm(this)
             login.signOut()
             setup.edit().remove("finished").apply()
             message = ""
@@ -447,17 +468,130 @@ class MainActivity : ComponentActivity() {
         options.show()
     }
 
-    private fun startVoice() {
+    private fun showWakeSettings() {
+        if (page != Page.HOME || !login.signedIn || accessDenied || signing || live || pendingStart) return
+        val field = EditText(this).apply {
+            setText(setup.getString("wakePhrase", WakePhrase.DEFAULT))
+            selectAll()
+            setSingleLine(true)
+            filters = arrayOf(android.text.InputFilter.LengthFilter(80))
+            filterTouchesWhenObscured = true
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (24 * resources.displayMetrics.density).toInt()
+            setPadding(padding, 0, padding, 0)
+            addView(TextView(this@MainActivity).apply { setText(R.string.wake_explanation) })
+            addView(field, MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        val prompt = AlertDialog.Builder(this).setTitle(R.string.wake_title)
+            .setView(body).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.wake_arm, null).create()
+        dialog = prompt
+        prompt.setOnShowListener {
+            prompt.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+                filterTouchesWhenObscured = true
+                setOnClickListener {
+                    val phrase = field.text.toString().trim()
+                    if (!WakePhrase.valid(phrase)) field.error = getString(R.string.wake_invalid)
+                    else {
+                        prompt.dismiss()
+                        requestWakePermissions(phrase)
+                    }
+                }
+            }
+        }
+        prompt.show()
+    }
+
+    private fun requestWakePermissions(phrase: String) {
+        if (!runCatching { android.speech.SpeechRecognizer.isOnDeviceRecognitionAvailable(this) }.getOrDefault(false)) {
+            message = getString(R.string.wake_unavailable)
+            refresh()
+            return
+        }
+        val missing = listOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+            .filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) {
+            pendingWakePhrase = phrase
+            requestPermissions(missing.toTypedArray(), WAKE_PERMISSIONS)
+        } else armWakePhrase(phrase)
+    }
+
+    private fun armWakePhrase(phrase: String) {
+        if (live || pendingStart || !login.signedIn || visible.value !== this ||
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED ||
+            !getSystemService(android.app.NotificationManager::class.java)!!.areNotificationsEnabled()) {
+            message = getString(R.string.wake_permission)
+            refresh()
+            return
+        }
+        setup.edit().putString("wakePhrase", phrase).apply()
+        try {
+            startForegroundService(Intent(this, WakeWordService::class.java).setAction(WakeWordService.ACTION_ARM)
+                .putExtra("phrase", phrase))
+            message = ""
+        } catch (_: RuntimeException) { message = getString(R.string.wake_unavailable) }
+        refresh()
+    }
+
+    private fun startVoice() = startSession("")
+
+    private fun showTextCommand() {
+        if (page != Page.HOME || accessDenied || signing || live || pendingStart || dialog?.isShowing == true) return
+        val input = EditText(this).apply {
+            hint = getString(R.string.text_command_hint)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            filters = arrayOf(android.text.InputFilter.LengthFilter(CommandInput.MAX_LENGTH))
+            minLines = 3
+            maxLines = 6
+            gravity = Gravity.TOP or Gravity.START
+            filterTouchesWhenObscured = true
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padding = (24 * resources.displayMetrics.density).toInt()
+            setPadding(padding, 0, padding, 0)
+            addView(TextView(this@MainActivity).apply { setText(R.string.text_command_privacy) })
+            addView(input, MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        val prompt = AlertDialog.Builder(this).setTitle(R.string.text_command)
+            .setView(body).setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.text_command_start, null).create()
+        dialog = prompt
+        prompt.setOnShowListener {
+            prompt.getButton(AlertDialog.BUTTON_POSITIVE).apply {
+                filterTouchesWhenObscured = true
+                setOnClickListener {
+                    val task = CommandInput.normalize(input.text.toString())
+                    if (task == null) input.error = getString(R.string.text_command_invalid)
+                    else {
+                        input.text?.clear()
+                        prompt.dismiss()
+                        startSession(task)
+                    }
+                }
+            }
+            input.requestFocus()
+            prompt.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        }
+        prompt.show()
+    }
+
+    private fun startSession(task: String) {
         if (page != Page.HOME || accessDenied || signing || live || pendingStart) return
         offerWidget = false
         message = ""
         if (!login.signedIn) return show(Page.SIGN_IN)
+        WakeWordService.disarm(this)
+        pendingTask = task
         pendingStart = true
         controlsWait.begin(SystemClock.uptimeMillis())
         refresh()
     }
 
-    private fun requestVoicePermissions() {
+    private fun requestSessionPermissions() {
+        if (pendingTask.isNotEmpty()) return share()
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MICROPHONE)
         else share()
@@ -475,11 +609,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onRequestPermissionsResult(code: Int, names: Array<String>, grants: IntArray) {
         super.onRequestPermissionsResult(code, names, grants)
-        if (code != MICROPHONE || !pendingStart) return
+        if (code == WAKE_PERMISSIONS) {
+            val phrase = pendingWakePhrase
+            pendingWakePhrase = null
+            if (phrase != null && grants.isNotEmpty() && grants.all { it == PackageManager.PERMISSION_GRANTED }) {
+                if (visible.value === this) armWakePhrase(phrase) else pendingWakePhrase = phrase
+            } else { message = getString(R.string.wake_permission); refresh() }
+            return
+        }
+        if (code != MICROPHONE || !pendingStart || pendingTask.isNotEmpty()) return
         if (grants.firstOrNull() == PackageManager.PERMISSION_GRANTED) share()
         else {
             pendingStart = false
-            message = "Allow microphone access to start a voice session."
+            message = getString(R.string.microphone_permission)
             refresh()
         }
     }
@@ -487,17 +629,19 @@ class MainActivity : ComponentActivity() {
     override fun onActivityResult(code: Int, result: Int, data: Intent?) {
         super.onActivityResult(code, result, data)
         if (code != SCREEN || !pendingStart) return
+        val task = pendingTask
         pendingStart = false
+        pendingTask = ""
         if (result == RESULT_OK && data != null && login.signedIn && !live) {
             if (!connected) message = getString(R.string.controls_timeout)
             else startForegroundService(Intent(this, SkydiveForeground::class.java)
-                .putExtra("projection", data).putExtra("task", ""))
+                .putExtra("projection", data).putExtra("task", task))
         }
         refresh()
     }
 
-    // Only the private widget alias may request Start. Recents and ordinary launches just open the UI.
-    private fun isWidgetStart(source: Intent) = source.component?.className == "$packageName.WidgetStart" &&
+    // Only private widget and detected-wake aliases may request Start. Ordinary launches just open the UI.
+    private fun isWidgetStart(source: Intent) = source.component?.className in setOf("$packageName.WidgetStart", "$packageName.WakeStart") &&
         source.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
 
     override fun onNewIntent(intent: Intent) {
@@ -508,6 +652,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         visible.value = this
+        val wake = pendingWakePhrase
+        if (wake != null && !widgetStart && checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+            pendingWakePhrase = null
+            armWakePhrase(wake)
+        }
         refresh()
         if (widgetStart) {
             widgetStart = false
@@ -539,6 +689,7 @@ class MainActivity : ComponentActivity() {
 
         private const val MICROPHONE = 1
         private const val SCREEN = 2
+        private const val WAKE_PERMISSIONS = 3
         private val visible = MutableStateFlow<MainActivity?>(null)
         private val loginScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineName("ChatGPT sign-in"))
         private const val RETURN_TIMEOUT_MS = 180_000L

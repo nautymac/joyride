@@ -395,3 +395,20 @@ test('a stale receipt, disconnect, Stop or timeout ends a pending instruction on
     assert.equal(sent.filter(event => event.type === 'input.text.append').length, 2);
   }
 });
+
+test('a Korean typed instruction is sent intact exactly once before capture starts', async () => {
+  const sent = [], states = [];
+  const korean = '삼성 노트를 열고\n안녕하세요라고 입력해 줘.';
+  const client = typedSession({instruction:korean, send:e=>sent.push(e), ready:()=>states.push('ready')});
+  client.answer({session, transport});
+  await client.receive(JSON.stringify(created));
+  assert.equal(sent.length,1);
+  assert.equal(sent[0].type,'input.text.append');
+  assert.equal(sent[0].text,korean);
+  assert.deepEqual(states,[]);
+  await client.receive(JSON.stringify({type:'input.accepted',delivery:'inference_transport',
+    client_event_id:sent[0].event_id,submission_id:sent[0].submission_id}));
+  assert.deepEqual(states,['ready']);
+  assert.equal(sent.filter(e=>e.type==='input.text.append').length,1);
+  client.disconnect();
+});

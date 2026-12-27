@@ -118,27 +118,46 @@ class SetupTest {
                     assertTrue(button.performClick())
                 }
                 fun help(retry: Boolean) = view.showAccessHelp(retry, { taps.add("info") }, { taps.add("guide") }, profile)
-                view.show("I can use any app you ask me to", "", "Enable app access", canSkip = true)
+                view.show(korean.getString(R.string.access_title), "", korean.getString(R.string.enable_app_access), canSkip = true)
                 assertTrue(view.descendants().none { it is GalaxyGuideView || it is VideoView })
-                press("Skip for now")
-                press("Enable app access")
+                press(korean.getString(R.string.skip_button))
+                press(korean.getString(R.string.enable_app_access))
                 help(false)
                 val animation = view.descendants().filterIsInstance<GalaxyGuideView>().single()
                 help(false)
                 assertSame(animation, view.descendants().filterIsInstance<GalaxyGuideView>().single())
                 assertTrue(view.descendants().none { it is VideoView })
-                press("Open Accessibility")
-                press("Open App info")
+                press(korean.getString(R.string.open_accessibility))
+                press(korean.getString(R.string.open_app_info))
                 help(true)
                 assertTrue(view.descendants().none { it is GalaxyGuideView || it is VideoView })
-                assertTrue(view.descendants().filterIsInstance<TextView>().any { "Scroll to Installed apps" in it.text })
-                press("Open Accessibility")
-                press("Still blocked?")
+                assertTrue(view.descendants().filterIsInstance<TextView>().any { korean.getString(R.string.galaxy_installed_apps) in it.text })
+                press(korean.getString(R.string.open_accessibility))
+                press(korean.getString(R.string.still_blocked))
                 help(false)
-                press("Open App info")
+                press(korean.getString(R.string.open_app_info))
                 assertEquals(1, view.descendants().count { it is GalaxyGuideView })
                 assertEquals(listOf("skip", "access", "access", "info", "access", "guide", "info"), taps)
             }
+        }
+    }
+
+    @Test fun koreanHomeShowsTextCommandOnlyWhenIdle() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            val korean = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.KOREA) })
+            var clicked = 0
+            val view = HomeView(korean, {}, {}, {}, { clicked++ })
+            view.show(false, false, "")
+            val button = view.descendants().filterIsInstance<Button>().single { it.text.toString() == "텍스트 명령" }
+            assertEquals(View.VISIBLE, button.visibility)
+            button.performClick()
+            assertEquals(1, clicked)
+            view.show(false, true, "")
+            assertEquals(View.GONE, button.visibility)
+            view.show(true, false, "")
+            assertEquals(View.GONE, button.visibility)
+            view.show(false, false, "")
+            assertEquals(View.VISIBLE, button.visibility)
         }
     }
 
@@ -244,7 +263,7 @@ class SetupTest {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { a ->
                 assertTrue(setup.getBoolean("finished", false))
-                assertEquals(1, a.controls().filterIsInstance<Button>().count())
+                assertEquals(2, a.controls().filterIsInstance<Button>().count())
                 assertTrue(a.controls().none { it is EditText })
                 val start = a.button("Start")
                 assertEquals("Start Joyride with voice", start.contentDescription)
@@ -270,7 +289,7 @@ class SetupTest {
                     val list = WindowInspector.getGlobalWindowViews().asSequence()
                         .flatMap { it.descendants() }.filterIsInstance<ListView>().single { it.isShown }
                     val labels = (0 until list.count).map { (list.getItemAtPosition(it) as MenuItem).title }
-                    assertEquals(listOf("Add Widget to Home", "Add to Quick Settings", "Replay setup",
+                    assertEquals(listOf("Wake phrase (beta)", "Add Widget to Home", "Add to Quick Settings", "Replay setup",
                         "Switch account or workspace", "Sign out"), labels)
                     val anchor = a.controls().single { it.contentDescription == "More options" }
                     val buttonPosition = IntArray(2).also(anchor::getLocationOnScreen)
@@ -296,6 +315,14 @@ class SetupTest {
             StartWidget.takeOffer(context, setup))
         StartWidget.sessionCompleted(context)
         assertFalse(StartWidget.takeOffer(context, setup))
+    }
+
+    @Test fun wakeAliasAndServiceArePrivate() {
+        val alias = android.content.ComponentName(context.packageName, "${context.packageName}.WakeStart")
+        val info = context.packageManager.getActivityInfo(alias, 0)
+        assertFalse(info.exported)
+        val service = context.packageManager.getServiceInfo(android.content.ComponentName(context, WakeWordService::class.java), 0)
+        assertFalse(service.exported)
     }
 
     @Test fun quickSettingsTileIsDiscoverableAndSystemProtected() {
