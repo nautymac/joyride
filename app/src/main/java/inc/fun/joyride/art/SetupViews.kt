@@ -235,10 +235,13 @@ internal class WelcomeView(context: Context, opened: Boolean, private val next: 
     }
 }
 
-private fun Context.illustration(scene: SkyView.Scene) = FrameLayout(this).apply {
+private fun Context.illustration(scene: SkyView.Scene, duet:Boolean=false) = FrameLayout(this).apply {
     fun fallback() {
         removeAllViews()
-        if (scene == SkyView.Scene.HOME) setBackgroundResource(R.drawable.widget_button)
+        if(scene==SkyView.Scene.HOME){
+            if(duet) background=GradientDrawable(GradientDrawable.Orientation.TL_BR,intArrayOf(0xffff9a62.toInt(),0xffa8381c.toInt())).apply{shape=GradientDrawable.OVAL}
+            else setBackgroundResource(R.drawable.widget_button)
+        }
         val size = dp(if (scene == SkyView.Scene.HOME) 104 else 150)
         val gravity = if (scene == SkyView.Scene.HOME) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER
         addView(still(), FrameLayout.LayoutParams(size, size, gravity).apply {
@@ -252,6 +255,10 @@ private fun Context.illustration(scene: SkyView.Scene) = FrameLayout(this).apply
         }), MATCH_PARENT, MATCH_PARENT)
     } else fallback()
 }
+
+/** Reuse the existing animated Joy character and orb in Duet, rather than duplicating its renderer. */
+internal fun Context.duetHomeArtwork():FrameLayout = illustration(SkyView.Scene.HOME,true)
+internal fun FrameLayout.setDuetArtworkLive(live:Boolean){(getChildAt(0) as? SkyView)?.setLive(live)}
 
 /** The two account and access steps share nOS's title, interactive stage and footer. */
 internal class SetupView(

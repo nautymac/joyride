@@ -139,4 +139,10 @@
     <string name="duet_display_mode">전체 화면 (앱 간 이동)</string>
     <string name="duet_display_consent">Android 화면 공유를 이용하여 Claude가 최대 10분간 앱 간 이동 및 제어하도록 허용하시겠습니까? 확인된 현재 앱 화면만 공유하며 민감한 화면, 보호된 화면 및 시스템 창은 차단합니다. 민감한 정보를 열지 마세요. 언제든 중지할 수 있습니다. 녹화 파일은 저장하지 않으며 세션은 자동 시작되지 않습니다.</string>
     <string name="duet_capture_denied">화면 공유를 시작하지 못했습니다. 준비되면 다시 시도하세요.</string>
+    <string name="duet_home_note">Claude 구독 · 개인 HTTPS 중계 · 최대 10분 세션</string>
+    <string name="duet_settings">Duet 설정</string>
+    <string name="duet_connection_title">연결 및 권한</string>
+    <string name="duet_done">완료</string>
+    <string name="duet_token_saved">이 서버의 기기 토큰이 안전하게 저장됨</string>
+    <string name="duet_token_missing">이 서버에 저장된 토큰 없음</string>
 </resources>

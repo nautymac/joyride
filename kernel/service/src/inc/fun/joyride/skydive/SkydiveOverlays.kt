@@ -10,7 +10,7 @@ import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /** The cursor, ink and messages never intercept user touches. */
-internal class SkydiveOverlays(private val ax: SkydiveWindows, announcementMs: Long) : AutoCloseable {
+internal class SkydiveOverlays(private val ax: SkydiveWindows, announcementMs: Long, private val identity:String?=null) : AutoCloseable {
     private val wm = ax.getSystemService(WindowManager::class.java)!!
     private fun dp(v: Int) = (v * ax.resources.displayMetrics.density).roundToInt()
     private fun layout(w: Int, h: Int, flags: Int) = WindowManager.LayoutParams(w, h, TYPE_ACCESSIBILITY_OVERLAY,
@@ -34,7 +34,7 @@ internal class SkydiveOverlays(private val ax: SkydiveWindows, announcementMs: L
     }
     init {
         pointer.connecting()
-        wm.addView(layer, layout(MATCH_PARENT, MATCH_PARENT, FLAG_NOT_TOUCHABLE or FLAG_KEEP_SCREEN_ON))
+        wm.addView(layer, layout(MATCH_PARENT, MATCH_PARENT, FLAG_NOT_TOUCHABLE or FLAG_KEEP_SCREEN_ON).apply{identity?.let{title=it}})
     }
 
     fun connected(voice: Boolean) {

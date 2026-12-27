@@ -142,4 +142,10 @@
     <string name="duet_display_mode">Entire screen (navigate between apps)</string>
     <string name="duet_display_consent">Allow Claude to navigate across apps for up to 10 minutes using Android screen sharing? Only the verified foreground app is shared; sensitive, protected and system windows are blocked. Do not open confidential content. You can stop at any time. No recording is saved and no session starts automatically.</string>
     <string name="duet_capture_denied">Screen sharing did not start. Try again when ready.</string>
+    <string name="duet_home_note">Your Claude subscription · Private HTTPS relay · 10 minute sessions</string>
+    <string name="duet_settings">Duet settings</string>
+    <string name="duet_connection_title">Connection and permissions</string>
+    <string name="duet_done">Done</string>
+    <string name="duet_token_saved">Device token saved for this server</string>
+    <string name="duet_token_missing">No saved token for this server</string>
 </resources>

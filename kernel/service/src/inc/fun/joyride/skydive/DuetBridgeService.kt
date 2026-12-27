@@ -47,6 +47,17 @@ class DuetBridgeService : Service() {
     private var closed = false
     private var stopAfterResult = false
     private val session = UUID.randomUUID().toString()
+    private val overlayIdentity="Joyride Duet pointer $session"
+    private var pointerTarget:String?=null
+    private val pointerRefresh=Runnable{refreshPointer()}
+    private fun refreshPointer(){
+        if(!::overlay.isInitialized||!ready())return
+        val target=window()?.target?.let{"${it.app}:${it.id}"}
+        if(target!=pointerTarget){
+            pointerTarget=target
+            overlay.targetChanged(target!=null)
+        }
+    }
     private data class Shot(val id:String,val window:Int,val app:String,val bounds:Rect,val w:Int,val h:Int,val at:Long,val epoch:Long)
     private val lock = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) { end() }
@@ -84,14 +95,14 @@ class DuetBridgeService : Service() {
             screen=ax.getSystemService(WindowManager::class.java)!!.maximumWindowMetrics.bounds
             check(screen.left==0&&screen.top==0)
             if(displayMode)capture=DuetDisplayCapture(this,projectionData!!,screen){end()}
-            overlay=SkydiveOverlays(ax,1500)
+            overlay=SkydiveOverlays(ax,1500,overlayIdentity)
             gesture=SkydiveGesture(ax,screen,overlay,500)
             overlay.connected(false)
             active=this
             expires=SystemClock.elapsedRealtime()+SESSION_MS
             registerReceiver(lock,IntentFilter(Intent.ACTION_SCREEN_OFF),RECEIVER_NOT_EXPORTED)
             registered=true
-            main.postDelayed({ end() },SESSION_MS)
+            main.post(pointerRefresh)
             scope.launch {
                 val net=DuetWire(endpoint,token,session)
                 try {
@@ -122,8 +133,10 @@ class DuetBridgeService : Service() {
 
     internal fun invalidate(){ epoch++;shot=null; if(::gesture.isInitialized)gesture.cancel() }
     internal fun observe(event:AccessibilityEvent) {
-        // Invalidate old image coordinates on a user touch, window or editor change.
+        // Invalidate old coordinates first; coalesce pointer visibility changes on the main thread.
         invalidate()
+        main.removeCallbacks(pointerRefresh)
+        main.post(pointerRefresh)
     }
     private data class Window(val target:SkydiveWindows.Target,val bounds:Rect)
     private fun window():Window? {
@@ -148,7 +161,7 @@ class DuetBridgeService : Service() {
             if(ax.windows.any{other->
                 other.id!=w.id&&other.layer>w.layer&&
                     !(other.type==AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY &&
-                      other.root?.packageName?.toString()==packageName)&&
+                      (other.root?.packageName?.toString()==packageName||other.title?.toString()==overlayIdentity))&&
                     Rect().also(other::getBoundsInScreen).let{Rect.intersects(it,bounds)}
             })return null
         }
@@ -235,6 +248,7 @@ class DuetBridgeService : Service() {
         if(name=="joyride_screenshot")return screenshot()
         val image=shot?:return bad("A fresh screenshot is required")
         val win=window()?:return bad("Safe foreground app no longer in focus")
+        refreshPointer()
         if(args.optString("shot")!=image.id||image.epoch!=epoch||image.window!=win.target.id||image.app!=win.target.app||
             image.bounds!=win.bounds||SystemClock.elapsedRealtime()-image.at>25_000L)
             return bad("Screenshot stale. Capture a new screenshot.")
