@@ -61,7 +61,7 @@ class DuetActivity : ComponentActivity() {
     private lateinit var savedStatus:TextView
     private lateinit var scopeStatus:TextView
     private var lastLive:Boolean?=null
-    private val foreground=0xffe6e6e6.toInt()
+    private val inkColor=0xffe6e6e6.toInt()
     private val muted=0xffa1a1a6.toInt()
     private val accent=0xffffa06e.toInt()
     private fun dp(value:Int)=(resources.displayMetrics.density*value).roundToInt()
@@ -88,7 +88,7 @@ class DuetActivity : ComponentActivity() {
         includeFontPadding=false;gravity=Gravity.CENTER
         minimumHeight=dp(56);setPadding(dp(16),dp(12),dp(16),dp(12))
         filterTouchesWhenObscured=true;stateListAnimator=null
-        setTextColor(if(primary)Color.BLACK else foreground)
+        setTextColor(if(primary)Color.BLACK else inkColor)
         background=rounded(if(primary)Color.WHITE else 0xff262626.toInt(),100)
         setOnClickListener{tap()}
     }
@@ -96,7 +96,7 @@ class DuetActivity : ComponentActivity() {
         minimumHeight=dp(48);textSize=15f
     }
     private fun section(parent:LinearLayout,text:Int,top:Int=18){
-        parent.addView(caption(getString(text),15,foreground,600).apply{
+        parent.addView(caption(getString(text),15,inkColor,600).apply{
             gravity=Gravity.START;isAccessibilityHeading=true
         },LinearLayout.LayoutParams(-1,-2).apply{topMargin=dp(top);bottomMargin=dp(8)})
     }
@@ -105,7 +105,7 @@ class DuetActivity : ComponentActivity() {
     }
     private fun field(res:Int,type:Int)=EditText(this).apply{
         hint=getString(res);setSingleLine();inputType=type
-        setTextColor(foreground);setHintTextColor(muted);textSize=15f
+        setTextColor(inkColor);setHintTextColor(muted);textSize=15f
         background=rounded(0xff181818.toInt(),18,0xff404040.toInt())
         setPadding(dp(16),dp(14),dp(16),dp(14));minimumHeight=dp(56)
         importantForAutofill=View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
@@ -141,7 +141,7 @@ class DuetActivity : ComponentActivity() {
             setPadding(dp(30),dp(12),dp(30),dp(24));minimumHeight=dp(500)
         }
         val header=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL}
-        header.addView(caption("Joyride Duet",22,foreground,600).apply{
+        header.addView(caption("Joyride Duet",22,inkColor,600).apply{
             gravity=Gravity.START;isAccessibilityHeading=true
         },LinearLayout.LayoutParams(0,-2,1f))
         header.addView(ImageButton(this).apply{
@@ -191,7 +191,7 @@ class DuetActivity : ComponentActivity() {
             contentDescription=getString(R.string.back_button);setOnClickListener{showSettings(false)}
             filterTouchesWhenObscured=true
         },LinearLayout.LayoutParams(dp(48),dp(48)))
-        settingsHeader.addView(caption(getString(R.string.duet_settings),22,foreground,600).apply{
+        settingsHeader.addView(caption(getString(R.string.duet_settings),22,inkColor,600).apply{
             gravity=Gravity.START;isAccessibilityHeading=true
         },LinearLayout.LayoutParams(0,-2,1f).apply{marginStart=dp(12)})
         add(setup,settingsHeader)
@@ -223,9 +223,9 @@ class DuetActivity : ComponentActivity() {
             val options=listOf(getString(R.string.duet_display_mode))+list.map{"${it.loadLabel(packageManager)} (${it.activityInfo.packageName})"}
             adapter=object:ArrayAdapter<String>(this@DuetActivity,android.R.layout.simple_spinner_item,options){
                 override fun getView(position:Int,convertView:View?,parent:android.view.ViewGroup):View =
-                    (super.getView(position,convertView,parent) as TextView).apply{setTextColor(foreground);textSize=15f;setSingleLine(false)}
+                    (super.getView(position,convertView,parent) as TextView).apply{setTextColor(inkColor);textSize=15f;setSingleLine(false)}
                 override fun getDropDownView(position:Int,convertView:View?,parent:android.view.ViewGroup):View =
-                    (super.getDropDownView(position,convertView,parent) as TextView).apply{setTextColor(foreground);textSize=15f;setBackgroundColor(0xff202020.toInt());setPadding(dp(12),dp(12),dp(12),dp(12))}
+                    (super.getDropDownView(position,convertView,parent) as TextView).apply{setTextColor(inkColor);textSize=15f;setBackgroundColor(0xff202020.toInt());setPadding(dp(12),dp(12),dp(12),dp(12))}
             }.apply{setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)}
             background=rounded(0xff181818.toInt(),18,0xff404040.toInt())
             minimumHeight=dp(56);setPadding(dp(12),dp(8),dp(12),dp(8))
