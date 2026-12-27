@@ -16,15 +16,10 @@
         <intent><action android:name="android.intent.action.ALL_APPS"/></intent>
     </queries>
     <application android:label="@string/app_name" android:theme="@style/App"
-        android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_duet_launcher" android:roundIcon="@mipmap/ic_duet_launcher"
         android:localeConfig="@xml/locales_config" android:allowBackup="false" android:dataExtractionRules="@xml/backup" android:usesCleartextTraffic="false">
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
-        <activity android:name=".duet.DuetActivity" android:exported="true" android:label="@string/duet_title">
+        <activity android:name=".MainActivity" android:exported="false" android:launchMode="singleTask"/>
+        <activity android:name=".duet.DuetActivity" android:exported="true" android:label="@string/app_name" android:icon="@mipmap/ic_duet_launcher">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
         <service android:name=".skydive.DuetBridgeService" android:exported="false" android:foregroundServiceType="dataSync|mediaProjection"/>

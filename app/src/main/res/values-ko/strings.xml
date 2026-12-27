@@ -2,7 +2,7 @@
     <string name="skydive_access_title">현재 계정에서 Skydive를 사용할 수 없습니다</string>
     <string name="skydive_access_detail">Skydive는 지원 지역의 ChatGPT Pro에서 이용할 수 있습니다. <a href="https://openai.com/index/meet-skydive/">자세히 알아보기</a></string>
     <string name="switch_account">계정 또는 워크스페이스 전환</string>
-    <string name="controls_name">Joyride 제어</string>
+    <string name="controls_name">Joyride Duet 제어</string>
     <string name="controls_wait">Joyride 제어 연결 중…</string>
     <string name="controls_timeout">Joyride 제어에 연결하지 못했습니다. 다시 시작하세요.</string>
     <string name="controls_hint">%1$s을(를) 누르세요.\n차단되었나요? Joyride로 돌아오세요.</string>
