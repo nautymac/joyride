@@ -4,19 +4,19 @@ import { pathToFileURL } from 'node:url'
 
 const info = {name:'Joyride Duet', version:'0.1.0'}
 const versions = ['2026-07-28','2025-11-25','2025-06-18','2025-03-26']
-const guidance = 'Use only when the owner explicitly starts a phone session. Only the selected app is accessible. After every action take a fresh screenshot. Never send a message, make purchases, enter credentials, or approve a consequential action; ask the owner to perform it. Stop when done. Never retry an uncertain action.'
+const guidance = 'Use only when the owner explicitly starts a phone session. Full-display mode can navigate between safe foreground apps after explicit Android screen-sharing approval; single-app mode only permits the selected app. After every action take a fresh screenshot. Never send a message, make purchases, enter credentials, or approve a consequential action; ask the owner to perform it. Stop when done. Never retry an uncertain action.'
 const noArgs = {type:'object', properties:{}, additionalProperties:false}
 const shot = {type:'string', minLength:36,maxLength:36,description:'Single-use ID from the last screenshot'}
 const coord = {type:'integer',minimum:0,maximum:4095}
 const schema = (p,r=Object.keys(p)) => ({type:'object',properties:p,required:r,additionalProperties:false})
 const tools = [
   ['joyride_status','Check whether the owner started a Duet session',noArgs],
-  ['joyride_open_app','Open only the app the owner selected for this session',noArgs],
-  ['joyride_screenshot','Read the currently selected app window. Image coordinates are relative to this screenshot.',noArgs],
+  ['joyride_open_app','In full-display mode go to the Home screen; in single-app mode open the owner-selected app',noArgs],
+  ['joyride_screenshot','Read the verified safe foreground app screen. Image coordinates are relative to this screenshot.',noArgs],
   ['joyride_tap','Tap coordinates in the last screenshot. Never tap a sensitive or consequential control.',schema({shot,x:coord,y:coord})],
   ['joyride_swipe','Swipe within the last screenshot',schema({shot,x:coord,y:coord,to_x:coord,to_y:coord})],
   ['joyride_type','Type ordinary text into an already focused non-password field',schema({shot,text:{type:'string',minLength:1,maxLength:500}})],
-  ['joyride_back','Go back only from the selected app using the last screenshot',schema({shot})],
+  ['joyride_back','Go back from the verified safe foreground app using the last screenshot',schema({shot})],
   ['joyride_stop','End the authorized session now',noArgs]
 ].map(([name,description,inputSchema]) => ({name,description,inputSchema}))
 const known = new Map(tools.map(t=>[t.name,t]))
@@ -79,7 +79,7 @@ export function makeRelay({connectorToken,deviceToken,allowedOrigins=[],timeout=
         if(path==='/device/poll'){
           if(isOnline()&&active.session!==packet.session)return send(res,409,{error:'Another session is active'})
           if(active?.session!==packet.session)finish(fail('Session changed. Start over from a new screenshot.'))
-          active={session:packet.session,last:Date.now()}
+          active={session:packet.session,last:Date.now(),mode:packet.mode==="display"?"display":"app"}
           if(pending&&!pending.sent&&pending.session===packet.session){
             pending.sent=true
             return send(res,200,{job:{id:pending.id,name:pending.name,args:pending.args,deadline:pending.deadline}})
@@ -123,7 +123,7 @@ export function makeRelay({connectorToken,deviceToken,allowedOrigins=[],timeout=
           if(req.headers['mcp-name']&&req.headers['mcp-name']!==name)return error(-32020,'Tool header mismatch')
           const tool=known.get(name)
           if(!tool||!validArgs(tool,args))return error(-32602,'Unknown tool or invalid arguments')
-          if(name==='joyride_status')return reply(success(isOnline()?'Phone session ready. Open selected app then screenshot.':'Phone offline or not armed by owner.'))
+          if(name==='joyride_status')return reply(success(isOnline()?(active.mode==='display'?'Phone session ready (full-screen mode). Use joyride_open_app to go Home if needed, then screenshot and navigate.':'Phone session ready. Open selected app then screenshot.'):'Phone offline or not armed by owner.'))
           if(!isOnline())return reply(fail('Phone session offline. Ask owner to start Duet mode.'))
           if(pending)return reply(fail('Another action is in progress. Do not retry until status is known.'))
           const result=await new Promise(resolve=>{

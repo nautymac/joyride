@@ -1,6 +1,10 @@
 package inc.`fun`.joyride.duet
 
 import android.Manifest
+import android.app.Activity
+import android.media.projection.MediaProjectionConfig
+import android.media.projection.MediaProjectionManager
+import androidx.activity.result.contract.ActivityResultContracts
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,6 +27,19 @@ class DuetActivity : ComponentActivity() {
     private lateinit var apps:Spinner
     private val credentials by lazy { DuetCredentialStore(this) }
     private var packages=listOf<String>()
+    private data class Pending(val endpoint:String,val token:String,val entered:Boolean)
+    private var pending:Pending?=null
+    private val captureRequest=registerForActivityResult(ActivityResultContracts.StartActivityForResult()){ result ->
+        val config=pending
+        pending=null
+        val data=result.data
+        if(result.resultCode==Activity.RESULT_OK&&config!=null&&data!=null&&DuetBridgeService.active==null&&SkydiveForeground.active==null){
+            remember(config.endpoint,config.token,config.entered)
+            startForegroundService(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
+                .putExtra("endpoint",config.endpoint).putExtra("token",config.token).putExtra("projection",data))
+        }
+        refresh()
+    }
     private val ui=android.os.Handler(android.os.Looper.getMainLooper())
     private val tick=object:Runnable{
         override fun run(){refresh();ui.postDelayed(this,700)}
@@ -71,8 +88,11 @@ class DuetActivity : ComponentActivity() {
         packages=list.map{it.activityInfo.packageName}
         apps=Spinner(this).apply{
             adapter=ArrayAdapter(this@DuetActivity,android.R.layout.simple_spinner_dropdown_item,
-                listOf(getString(R.string.duet_choose)) + list.map{"${it.loadLabel(packageManager)} (${it.activityInfo.packageName})"})
+                listOf(getString(R.string.duet_display_mode)) + list.map{"${it.loadLabel(packageManager)} (${it.activityInfo.packageName})"})
         };body.addView(apps)
+        val previous=getSharedPreferences("duet",MODE_PRIVATE).getString("app_mode","")
+        val remembered=packages.indexOf(previous)
+        if (remembered>=0) apps.setSelection(remembered+1)
         button(R.string.duet_start){requestStart()}
         button(R.string.duet_stop){DuetBridgeService.active?.end();refresh()}
         button(R.string.duet_open){val i=packageManager.getLaunchIntentForPackage("com.anthropic.aibo")
@@ -90,6 +110,11 @@ class DuetActivity : ComponentActivity() {
             else->R.string.duet_ready
         })
     }
+    private fun remember(e:String,t:String,entered:Boolean){
+        getSharedPreferences("duet",MODE_PRIVATE).edit().putString("endpoint",e).apply()
+        if(entered&&!credentials.save(e,t))Toast.makeText(this,R.string.duet_token_save_failed,Toast.LENGTH_LONG).show()
+        token.text.clear()
+    }
     private fun requestStart(){
         if(Build.VERSION.SDK_INT<34||DuetBridgeService.active!=null||SkydiveForeground.active!=null||SkydiveWindows.instance==null){
             refresh();return
@@ -100,22 +125,26 @@ class DuetActivity : ComponentActivity() {
         if(!DuetSafety.endpoint(e)){endpoint.error=getString(R.string.duet_bad_endpoint);return}
         val t=if(entered.isEmpty()) credentials.load(e) else entered
         if(t==null||!DuetSafety.token(t)){token.error=getString(R.string.duet_bad_token);return}
-        if(pkg==null){Toast.makeText(this,R.string.duet_choose,Toast.LENGTH_SHORT).show();return}
+        if(pending!=null)return
         if(checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED){
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS),1);return
         }
         AlertDialog.Builder(this).setTitle(R.string.duet_title)
-            .setMessage(getString(R.string.duet_consent,pkg))
+            .setMessage(if(pkg==null)getString(R.string.duet_display_consent) else getString(R.string.duet_consent,pkg))
             .setNegativeButton(android.R.string.cancel,null)
             .setPositiveButton(R.string.duet_start){_,_->
-                getSharedPreferences("duet",MODE_PRIVATE).edit().putString("endpoint",e).apply()
-                // Save only an explicitly entered token after the owner approves this origin and session.
-                if(entered.isNotEmpty()&&!credentials.save(e,t)){
-                    Toast.makeText(this,R.string.duet_token_save_failed,Toast.LENGTH_LONG).show()
+                getSharedPreferences("duet",MODE_PRIVATE).edit().putString("app_mode",pkg.orEmpty()).apply()
+                if(pkg==null){
+                    pending=Pending(e,t,entered.isNotEmpty())
+                    try{
+                        val manager=getSystemService(MediaProjectionManager::class.java)!!
+                        captureRequest.launch(manager.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay()))
+                    }catch(_:Exception){pending=null;Toast.makeText(this,R.string.duet_capture_denied,Toast.LENGTH_LONG).show()}
+                }else{
+                    remember(e,t,entered.isNotEmpty())
+                    startForegroundService(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
+                        .putExtra("endpoint",e).putExtra("token",t).putExtra("app",pkg))
                 }
-                token.text.clear()
-                startForegroundService(Intent(this,DuetBridgeService::class.java).setAction(DuetBridgeService.START)
-                    .putExtra("endpoint",e).putExtra("token",t).putExtra("app",pkg))
                 refresh()
             }.create().apply{
                 setOnShowListener{getButton(AlertDialog.BUTTON_POSITIVE).filterTouchesWhenObscured=true}

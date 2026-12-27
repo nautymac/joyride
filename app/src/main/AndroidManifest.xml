@@ -27,7 +27,7 @@
         <activity android:name=".duet.DuetActivity" android:exported="true" android:label="@string/duet_title">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-        <service android:name=".skydive.DuetBridgeService" android:exported="false" android:foregroundServiceType="dataSync"/>
+        <service android:name=".skydive.DuetBridgeService" android:exported="false" android:foregroundServiceType="dataSync|mediaProjection"/>
         <activity-alias android:name="${applicationId}.WidgetStart"
             android:targetActivity=".MainActivity" android:exported="false"/>
         <activity-alias android:name="${applicationId}.WakeStart"

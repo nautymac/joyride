@@ -113,11 +113,11 @@
     <string name="wake_korean_unavailable">기기 내 한국어 음성 인식을 사용할 수 없습니다. 기기 설정에서 한국어 오프라인 음성 인식 데이터를 설치하세요.</string>
     <string name="wake_permission">Joyride가 열려 있고 마이크와 알림 권한이 허용되어야 호출 대기가 가능합니다.</string>
     <string name="duet_title">Claude Duet 예비 모드</string>
-    <string name="duet_explain">Claude 구독을 HTTPS MCP 중계 서버로 연결합니다. 모델 API 키는 필요 없습니다. 10분 동안 한 개 앱만 선택해 제어합니다. 은행·결제·비밀번호 등 민감한 앱은 선택하지 마세요. 선택한 앱의 화면이 Claude에 전송될 수 있습니다.</string>
+    <string name="duet_explain">Claude 구독을 HTTPS 중계 서버로 연결합니다. 기본 모드는 직접 승인하는 화면 공유 및 앱 간 이동입니다. 한 앱 모드도 선택할 수 있습니다. 민감한 앱과 화면은 열지 마세요. 현재 앱 화면이 Claude에 전달될 수 있습니다.</string>
     <string name="duet_access">접근성에서 Joyride Duet 제어 활성화</string>
     <string name="duet_endpoint">HTTPS 중계 서버 주소 (https://...)</string>
     <string name="duet_token">기기 연결 토큰 (기기에서 입력)</string>
-    <string name="duet_app">제어를 허용할 앱 하나 선택</string>
+    <string name="duet_app">제어 범위 (기본: 전체 화면)</string>
     <string name="duet_choose">먼저 앱을 선택하세요</string>
     <string name="duet_start">Duet 세션 시작</string>
     <string name="duet_stop">Duet 세션 중지</string>
@@ -136,4 +136,7 @@
     <string name="duet_token_forgotten">저장된 토큰을 삭제했습니다. 현재 세션을 끝내려면 종료 버튼을 누르세요.</string>
     <string name="duet_token_forget_failed">저장된 토큰을 삭제하지 못했습니다. 다시 시도하거나 앱 데이터를 삭제하세요.</string>
     <string name="duet_token_save_failed">토큰을 안전하게 저장하지 못했습니다. 현재 세션은 계속되며 다음에는 토큰을 다시 입력하세요.</string>
+    <string name="duet_display_mode">전체 화면 (앱 간 이동)</string>
+    <string name="duet_display_consent">Android 화면 공유를 이용하여 Claude가 최대 10분간 앱 간 이동 및 제어하도록 허용하시겠습니까? 확인된 현재 앱 화면만 공유하며 민감한 화면, 보호된 화면 및 시스템 창은 차단합니다. 민감한 정보를 열지 마세요. 언제든 중지할 수 있습니다. 녹화 파일은 저장하지 않으며 세션은 자동 시작되지 않습니다.</string>
+    <string name="duet_capture_denied">화면 공유를 시작하지 못했습니다. 준비되면 다시 시도하세요.</string>
 </resources>

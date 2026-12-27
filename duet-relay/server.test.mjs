@@ -66,3 +66,16 @@ test('expiry and revocation discard undelivered calls without retry',async t=>{
   assert.equal((await pending).body.result.isError,true)
   assert.match((await rpc('tools/call',{name:'joyride_status'})).body.result.content[0].text,/offline/)
 })
+
+test('display status is opt-in and expires or stops like single-app mode',async t=>{
+  const {rpc,device}=await fixture(t)
+  const status=async()=> (await rpc('tools/call',{name:'joyride_status'})).body.result.content[0].text
+  assert.match(await status(),/offline/)
+  await device('poll',{mode:'display'})
+  assert.match(await status(),/full-screen mode/)
+  assert.match(await status(),/Home/)
+  await device('end')
+  assert.match(await status(),/offline/)
+  await device('poll')
+  assert.match(await status(),/selected app/)
+})
